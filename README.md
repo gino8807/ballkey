@@ -105,6 +105,11 @@ Actions:
 - **Editing:** Undo, Redo, Cut, Copy, Paste, Select all, Find.
 - **Media:** Play / pause, Stop, Next track, Previous track, Volume up,
   Volume down, Microphone on/off.
+- **Apps:** Open web browser, Open terminal, Open file manager. They
+  open your default browser, your home folder in your default file
+  manager, and your desktop's terminal (on KDE, the one chosen in System
+  Settings). A small BallKey helper opens them; it starts by itself when
+  you log in, and when you open BallKey.
 - **Keyboard key or combo…:** simply press the key or keys you want.
   Keys you can't press (not on your keyboard, or caught by the desktop)
   can be picked from a list in the same window.
@@ -202,6 +207,7 @@ the device straight back, so it always falls back to working normally.
 |---|---|
 | Background service | `daemon/ballkeyd.py` |
 | Settings app (PySide6) | `gui/ballkey-settings.py` |
+| Helper that opens apps in your session | `helper/ballkey-helper.py` |
 | systemd, D-Bus, polkit, launcher files | `packaging/` |
 | Package recipe (nfpm) | `nfpm.yaml` |
 
