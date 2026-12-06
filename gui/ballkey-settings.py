@@ -21,7 +21,7 @@ import os
 import sys
 
 from evdev import ecodes  # name tables only; no device access
-from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot, SLOT
+from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal, Slot, SLOT
 from PySide6.QtDBus import (QDBusConnection, QDBusInterface, QDBusMessage,
                             QDBusPendingCallWatcher)
 from PySide6.QtGui import QIcon
@@ -35,6 +35,7 @@ BUS_NAME = "org.ballkey.Daemon"
 OBJECT_PATH = "/org/ballkey/Daemon"
 INTERFACE = "org.ballkey.Daemon"
 REVERT_SECONDS = 15
+HELPER_BUS_NAME = "org.ballkey.Helper"
 
 # Shown for every device that has them, even if not mapped yet.
 COMMON_BUTTONS = ["BTN_LEFT", "BTN_RIGHT", "BTN_MIDDLE", "BTN_SIDE",
@@ -99,11 +100,17 @@ ACTIONS = [
     ("volumeup", "Volume up"),
     ("volumedown", "Volume down"),
     ("micmute", "Microphone on/off"),
+    ("openbrowser", "Open web browser"),
+    ("openterminal", "Open terminal"),
+    ("openfiles", "Open file manager"),
     ("keycombo", KEYCOMBO_LABEL),
     ("none", "Do nothing"),
 ]
 ACTION_TIPS = {"dragleft": DRAG_TIP, "dragright": DRAG_TIP,
-               "dragmiddle": DRAG_TIP}
+               "dragmiddle": DRAG_TIP,
+               "openbrowser": "Opens your default web browser",
+               "openterminal": "Opens a new terminal window",
+               "openfiles": "Opens your home folder in your file manager"}
 # A combination always does something, so no "Default" for it.
 CHORD_ACTIONS = ACTIONS[1:]
 
@@ -1037,8 +1044,25 @@ class MainWindow(QWidget):
         super().closeEvent(event)
 
 
+def start_helper():
+    """Start BallKey's helper (it opens apps for the "Open …" actions) if
+    it isn't running. It normally starts at login; this covers the first
+    time, right after installing, before logging out and in again."""
+    bus = QDBusConnection.sessionBus()
+    if not bus.isConnected() or bus.interface().isServiceRegistered(
+            HELPER_BUS_NAME).value():
+        return
+    here = os.path.dirname(os.path.abspath(__file__))
+    for path in (os.path.join(here, "ballkey-helper.py"),
+                 os.path.join(here, "..", "helper", "ballkey-helper.py")):
+        if os.path.exists(path):
+            QProcess.startDetached(sys.executable, [path])
+            return
+
+
 def main():
     app = QApplication(sys.argv)
+    start_helper()
     app.setApplicationName("BallKey")
     app.setDesktopFileName("ballkey-settings")
     window = MainWindow(DaemonClient())

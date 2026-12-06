@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BallKey helper
+Comment=Opens the browser, terminal or file manager when a BallKey button asks for it
+Exec=/usr/bin/python3 /usr/lib/ballkey/ballkey-helper.py
+Icon=ballkey
+Terminal=false
+NoDisplay=true

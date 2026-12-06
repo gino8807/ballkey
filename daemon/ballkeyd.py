@@ -114,6 +114,14 @@ DRAGS = {
     "dragright": "BTN_RIGHT",
     "dragmiddle": "BTN_MIDDLE",
 }
+# Open an app. The daemon runs as root outside the desktop, so it can't
+# start apps itself: it sends the Launch signal, and BallKey's helper
+# (ballkey-helper.py, running in the user's desktop session) opens it.
+LAUNCH_ACTIONS = {
+    "openbrowser": "browser",
+    "openterminal": "terminal",
+    "openfiles": "files",
+}
 OTHER_ACTIONS = {"keycombo", "none", "default"}
 
 # Wheel tilt arrives as sideways scrolling, not as button presses, so
@@ -196,16 +204,21 @@ class Mapping:
             if not isinstance(keys, list) or not keys:
                 raise ValueError(f"{button}: keycombo needs a 'keys' list")
             self.codes = [code_of(n) for n in keys]
-        elif self.action in OTHER_ACTIONS:
+        elif self.action in OTHER_ACTIONS or self.action in LAUNCH_ACTIONS:
             self.codes = []
         else:
             raise ValueError(f"{button}: unknown action {self.action!r}")
 
-    def handle(self, ui, value, locked):
+    def handle(self, ui, value, locked, launch):
         """Run the action. value: 1 = pressed, 0 = released, 2 = auto-repeat.
         locked: buttons a drag action is holding down (shared by all
-        mappings, so any release of that button ends the drag)."""
+        mappings, so any release of that button ends the drag).
+        launch: called with e.g. "browser" to open that app."""
         if value == 2 or self.action == "none":
+            return
+        if self.action in LAUNCH_ACTIONS:
+            if value == 1:
+                launch(LAUNCH_ACTIONS[self.action])
             return
         if self.action in DOUBLE_CLICKS:
             if value == 1:
@@ -808,7 +821,7 @@ class Daemon(dbus.service.Object):
         else:
             mapping = self.held.get(code)
         if mapping:
-            mapping.handle(self.ui, value, self.locked)
+            mapping.handle(self.ui, value, self.locked, self.launch)
         elif isinstance(code, frozenset):
             # A key-combo button held back for a combination that didn't
             # happen: type its keys after all, modifiers first.
@@ -877,7 +890,7 @@ class Daemon(dbus.service.Object):
         self.chord_down = set(self.pending)
         self.pending = []
         log.debug("Combination %s", chord.label)
-        chord.mapping.handle(self.ui, 1, self.locked)
+        chord.mapping.handle(self.ui, 1, self.locked, self.launch)
         self.ui.syn()
 
     def chord_button(self, code, value):
@@ -888,7 +901,8 @@ class Daemon(dbus.service.Object):
         elif value == 0:
             self.chord_down.discard(code)
             if not self.chord_down:
-                self.active_chord.mapping.handle(self.ui, 0, self.locked)
+                self.active_chord.mapping.handle(self.ui, 0, self.locked,
+                                                 self.launch)
                 self.ui.syn()
                 self.active_chord = None
 
@@ -1115,6 +1129,18 @@ class Daemon(dbus.service.Object):
     @dbus.service.signal(INTERFACE, signature="s")
     def ButtonPressed(self, button):
         pass
+
+    # -- opening apps (done by the helper in the user's session) --
+
+    def launch(self, app):
+        log.debug("Open %s", app)
+        if self.system_bus:
+            self.Launch(app)
+
+    @dbus.service.signal(INTERFACE, signature="s")
+    def Launch(self, app):
+        """Asks BallKey's helper to open "browser", "terminal" or
+        "files"."""
 
     # -- start at boot (asks systemd, the service manager) --
 

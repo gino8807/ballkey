@@ -75,6 +75,19 @@ lets go; changing settings also lets go); media keys (play/pause, stop,
 next/previous track, volume up/down, mic mute). The key combo dialog can
 also pick any key from Esc to Mic mute from a list.
 
+**Open apps** (added 2026-12-06): Open web browser, Open terminal, Open
+file manager, for buttons and combinations. The daemon runs as root
+outside the desktop, so it can't open windows: on press it sends a
+`Launch(app)` signal ("browser", "terminal" or "files") on the system
+D-Bus, and a small helper (`helper/ballkey-helper.py`), started at login
+from `/etc/xdg/autostart`, opens the app as the user: the default
+browser, the home folder in the default file manager, and the
+terminal chosen in KDE settings, else `xdg-terminal-exec`, else the
+desktop's own terminal. It only acts on signals from
+`org.ballkey.Daemon`, only opens those three apps, and only in the
+session that is on screen. The settings app starts the helper if it
+isn't running (e.g. right after installing).
+
 ## Config file example
 
 ```json
@@ -147,4 +160,4 @@ Forget clears them.
 
 ## Later ideas (not v1)
 
-Scroll and pointer speed, slow-pointer precision toggle, text snippets, launch-an-app action, per-app profiles.
+Scroll and pointer speed, slow-pointer precision toggle, text snippets, per-app profiles.

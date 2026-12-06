@@ -23,6 +23,13 @@ contents:
   - src: gui/ballkey-settings.py
     dst: /usr/lib/ballkey/ballkey-settings.py
     file_info: {mode: 0755}
+  - src: helper/ballkey-helper.py
+    dst: /usr/lib/ballkey/ballkey-helper.py
+    file_info: {mode: 0755}
+  # Starts the helper at every login (it opens apps for the "Open …"
+  # button actions).
+  - src: packaging/ballkey-helper.desktop
+    dst: /etc/xdg/autostart/ballkey-helper.desktop
   - src: packaging/ballkey.service
     dst: /usr/lib/systemd/system/ballkey.service
   - src: packaging/ballkey-uinput.conf

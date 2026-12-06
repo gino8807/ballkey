@@ -42,6 +42,8 @@ brand, on Wayland and X11.
 %install
 install -Dm755 daemon/ballkeyd.py %{buildroot}%{_prefix}/lib/ballkey/ballkeyd.py
 install -Dm755 gui/ballkey-settings.py %{buildroot}%{_prefix}/lib/ballkey/ballkey-settings.py
+install -Dm755 helper/ballkey-helper.py %{buildroot}%{_prefix}/lib/ballkey/ballkey-helper.py
+install -Dm644 packaging/ballkey-helper.desktop %{buildroot}%{_sysconfdir}/xdg/autostart/ballkey-helper.desktop
 install -Dm644 packaging/ballkey.service %{buildroot}%{_unitdir}/ballkey.service
 install -Dm644 packaging/ballkey-uinput.conf %{buildroot}%{_modulesloaddir}/ballkey-uinput.conf
 install -Dm644 packaging/org.ballkey.Daemon.conf %{buildroot}%{_datadir}/dbus-1/system.d/org.ballkey.Daemon.conf
@@ -71,6 +73,8 @@ sed 's/@COPR_OWNER@/%{copr_owner}/g' packaging/ballkey-copr.repo \
 %dir %{_prefix}/lib/ballkey
 %{_prefix}/lib/ballkey/ballkeyd.py
 %{_prefix}/lib/ballkey/ballkey-settings.py
+%{_prefix}/lib/ballkey/ballkey-helper.py
+%{_sysconfdir}/xdg/autostart/ballkey-helper.desktop
 %{_unitdir}/ballkey.service
 %{_modulesloaddir}/ballkey-uinput.conf
 %{_datadir}/dbus-1/system.d/org.ballkey.Daemon.conf

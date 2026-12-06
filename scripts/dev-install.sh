@@ -41,6 +41,8 @@ install -Dm644 packaging/org.ballkey.Daemon.conf /usr/share/dbus-1/system.d/org.
 install -Dm644 packaging/org.ballkey.Daemon.service /usr/share/dbus-1/system-services/org.ballkey.Daemon.service
 install -Dm644 packaging/org.ballkey.policy /usr/share/polkit-1/actions/org.ballkey.policy
 install -Dm755 gui/ballkey-settings.py /usr/lib/ballkey/ballkey-settings.py
+install -Dm755 helper/ballkey-helper.py /usr/lib/ballkey/ballkey-helper.py
+install -Dm644 packaging/ballkey-helper.desktop /etc/xdg/autostart/ballkey-helper.desktop
 install -Dm644 packaging/ballkey-settings.desktop /usr/share/applications/ballkey-settings.desktop
 install -Dm644 packaging/ballkey.svg /usr/share/icons/hicolor/scalable/apps/ballkey.svg
 gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true

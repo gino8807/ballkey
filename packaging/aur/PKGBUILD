@@ -18,6 +18,8 @@ package() {
     cd "$pkgname-$pkgver"
     install -Dm755 daemon/ballkeyd.py "$pkgdir/usr/lib/ballkey/ballkeyd.py"
     install -Dm755 gui/ballkey-settings.py "$pkgdir/usr/lib/ballkey/ballkey-settings.py"
+    install -Dm755 helper/ballkey-helper.py "$pkgdir/usr/lib/ballkey/ballkey-helper.py"
+    install -Dm644 packaging/ballkey-helper.desktop "$pkgdir/etc/xdg/autostart/ballkey-helper.desktop"
     install -Dm644 packaging/ballkey.service "$pkgdir/usr/lib/systemd/system/ballkey.service"
     install -Dm644 packaging/ballkey-uinput.conf "$pkgdir/usr/lib/modules-load.d/ballkey-uinput.conf"
     install -Dm644 packaging/org.ballkey.Daemon.conf "$pkgdir/usr/share/dbus-1/system.d/org.ballkey.Daemon.conf"

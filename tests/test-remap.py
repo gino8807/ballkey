@@ -229,6 +229,47 @@ class ButtonTest(unittest.TestCase):
             (EV_KEY, ecodes.BTN_MIDDLE, 0), SYN])
 
 
+def record_launches(daemon):
+    """Collect the apps the daemon asks the helper to open."""
+    opened = []
+    daemon.launch = opened.append
+    return opened
+
+
+class LaunchTest(unittest.TestCase):
+    """Buttons that open an app (browser, terminal, file manager)."""
+
+    def test_button_opens_app_once_and_sends_nothing(self):
+        d = make_daemon({"BTN_EXTRA": {"action": "openterminal"}})
+        opened = record_launches(d)
+        # Only the real device's own frame ends are passed on.
+        self.assertEqual(replay(d, G502_THUMB), [SYN, SYN])
+        self.assertEqual(opened, ["terminal"])
+
+    def test_tilt_opens_app(self):
+        d = make_daemon({"TILT_LEFT": {"action": "openbrowser"}})
+        opened = record_launches(d)
+        replay(d, G502_TILT_LEFT)
+        self.assertEqual(opened, ["browser"])
+
+    def test_key_button_opens_app(self):
+        d = make_daemon({"KEY_LEFTCTRL+KEY_V": {"action": "openfiles"}})
+        opened = record_launches(d)
+        replay_keyboard_part(d, G502_CTRL_V)
+        self.assertEqual(opened, ["files"])
+
+    def test_combination_opens_app_once(self):
+        d = make_daemon({}, chords=[{"buttons": ["BTN_SIDE", "BTN_EXTRA"],
+                                     "action": "openbrowser"}])
+        opened = record_launches(d)
+        sent = replay(d, [(EV_KEY, ecodes.BTN_SIDE, 1),
+                          (EV_KEY, ecodes.BTN_EXTRA, 1), SYN,
+                          (EV_KEY, ecodes.BTN_SIDE, 0),
+                          (EV_KEY, ecodes.BTN_EXTRA, 0), SYN])
+        self.assertEqual(opened, ["browser"])
+        self.assertNotIn((EV_KEY, ecodes.BTN_SIDE, 1), sent)
+
+
 if __name__ == "__main__":
     logging.disable(logging.CRITICAL)
     unittest.main()

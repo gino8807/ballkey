@@ -38,6 +38,8 @@ if [[ $? -eq 0 ]]; then ok "installed"; else bad "install failed"; tail -30 /tmp
 
 step "Installed files"
 for f in /usr/lib/ballkey/ballkeyd.py /usr/lib/ballkey/ballkey-settings.py \
+         /usr/lib/ballkey/ballkey-helper.py \
+         /etc/xdg/autostart/ballkey-helper.desktop \
          /usr/lib/systemd/system/ballkey.service \
          /usr/lib/modules-load.d/ballkey-uinput.conf \
          /usr/share/dbus-1/system.d/org.ballkey.Daemon.conf \
@@ -113,6 +115,7 @@ check "settings gone" test ! -e /etc/ballkey
 check "boot link gone" \
     test ! -e /etc/systemd/system/multi-user.target.wants/ballkey.service
 check "launcher gone" test ! -e /usr/share/applications/ballkey-settings.desktop
+check "helper autostart gone" test ! -e /etc/xdg/autostart/ballkey-helper.desktop
 case $kind in
     rpm) check "update repository gone" test ! -e /etc/yum.repos.d/ballkey.repo ;;
     deb) check "update repository gone" test ! -e /etc/apt/sources.list.d/ballkey.sources
