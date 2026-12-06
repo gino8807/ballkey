@@ -85,8 +85,8 @@ Download the package for your distribution, then:
 you need one.
 
 Everything else BallKey needs is installed automatically from your
-distribution's own repositories. Ubuntu 24.04 isn't supported (it has no
-PySide6 package).
+distribution's own repositories. Ubuntu 24.04 and distributions based on
+it, like elementary OS 8, aren't supported (they have no PySide6 package).
 
 ## Use
 
@@ -107,9 +107,17 @@ Actions:
   Volume down, Microphone on/off.
 - **Apps:** Open web browser, Open terminal, Open file manager. They
   open your default browser, your home folder in your default file
-  manager, and your desktop's terminal (on KDE, the one chosen in System
-  Settings). A small BallKey helper opens them; it starts by itself when
-  you log in, and when you open BallKey.
+  manager, and your terminal: the one chosen in your desktop's settings
+  (KDE, Cinnamon, MATE, LXQt, Budgie), or else `$TERMINAL`, or else
+  your desktop's own terminal. If nothing is set up to open, a
+  notification says what's missing. A small BallKey helper opens them;
+  it starts by itself when you log in, and when you open BallKey.
+  Tested on KDE Plasma; other desktops are supported but not yet tested
+  on real hardware (reports welcome).
+  **i3, Sway and other window managers** don't start login items by
+  themselves, so add this line to your config to start the helper:
+  `exec /usr/bin/python3 /usr/lib/ballkey/ballkey-helper.py`
+  (on i3, `exec --no-startup-id …`).
 - **Keyboard key or combo…:** simply press the key or keys you want.
   Keys you can't press (not on your keyboard, or caught by the desktop)
   can be picked from a list in the same window.
@@ -217,6 +225,7 @@ the device straight back, so it always falls back to working normally.
 ./scripts/build-packages.sh     # .rpm (in a Fedora container), .deb and Arch packages into dist/
 ./tests/container-test.sh       # install/run/remove in Fedora, Debian, Ubuntu and Arch containers (podman)
 ./tests/test-remap.py           # replay recorded mouse events through the remapping (no device needed)
+./tests/test-helper.py          # which terminal opens on each desktop, imitating each one
 ```
 
 `build-packages.sh` downloads a pinned, checksum-verified copy of

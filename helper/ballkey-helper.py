@@ -10,7 +10,8 @@ desktop session, opens the app.
 
 It starts by itself at login (packaging/ballkey-helper.desktop in
 /etc/xdg/autostart); the settings app also starts it if it isn't
-running. Only one copy runs per login: it owns the name org.ballkey.Helper
+running. Window managers like i3 and Sway don't run login items, so
+their users add it to their config instead (see the README). Only one copy runs per login: it owns the name org.ballkey.Helper
 on the session D-Bus. It only ever opens these three apps, so the
 signal can't make it run anything else.
 
@@ -36,61 +37,124 @@ DAEMON_PATH = "/org/ballkey/Daemon"
 DAEMON_INTERFACE = "org.ballkey.Daemon"
 HELPER_BUS_NAME = "org.ballkey.Helper"
 
-# Terminals to try, after the user's own choice, in this order. Each is
-# the command that opens a new terminal window.
-TERMINALS = [
-    "xdg-terminal-exec",   # the standard way, where the desktop has it
-    "x-terminal-emulator", # Debian/Ubuntu's chosen terminal
-    "konsole", "ptyxis", "gnome-terminal", "kgx", "xfce4-terminal",
-    "mate-terminal", "lxterminal", "qterminal", "tilix", "terminator",
-    "alacritty", "kitty", "foot", "wezterm", "xterm",
-]
-# The desktop's own terminal, tried before the list above.
+# Terminals each desktop comes with, by the name in XDG_CURRENT_DESKTOP
+# (upper case). Tried after the user's own choice.
 DESKTOP_TERMINALS = {
     "KDE": ["konsole"],
     "GNOME": ["ptyxis", "kgx", "gnome-terminal"],
+    "BUDGIE": ["tilix", "gnome-terminal", "ptyxis"],
+    "X-CINNAMON": ["gnome-terminal"],
     "XFCE": ["xfce4-terminal"],
     "MATE": ["mate-terminal"],
     "LXQT": ["qterminal"],
     "LXDE": ["lxterminal"],
+    "COSMIC": ["cosmic-term"],
+    "PANTHEON": ["io.elementary.terminal"],
+    "DEEPIN": ["deepin-terminal"],
+    "DDE": ["deepin-terminal"],
+    # i3's own pick: it follows $TERMINAL, then a list of its own.
+    "I3": ["i3-sensible-terminal"],
+    "SWAY": ["foot"],
 }
+# The standard ways to open the user's chosen terminal, where they exist.
+STANDARD_TERMINALS = [
+    "xdg-terminal-exec",    # the freedesktop.org standard
+    "x-terminal-emulator",  # Debian/Ubuntu's chosen terminal
+]
+# Any terminal at all, as a last resort.
+ANY_TERMINALS = [
+    "konsole", "ptyxis", "gnome-terminal", "kgx", "xfce4-terminal",
+    "mate-terminal", "qterminal", "lxterminal", "cosmic-term",
+    "io.elementary.terminal", "deepin-terminal", "tilix", "terminator",
+    "alacritty", "kitty", "foot", "wezterm", "xterm",
+]
 
 log = logging.getLogger("ballkey-helper")
+
+
+class CantOpen(Exception):
+    """Nothing to open: the message tells the user what to set up."""
 
 
 def home():
     return os.path.expanduser("~")
 
 
-def kde_terminal():
-    """The terminal chosen in KDE's System Settings, if any."""
-    path = os.path.join(os.environ.get("XDG_CONFIG_HOME") or
-                        os.path.join(home(), ".config"), "kdeglobals")
-    parser = configparser.ConfigParser(interpolation=None, strict=False)
-    try:
-        parser.read(path, encoding="utf-8")
-        command = parser.get("General", "TerminalApplication",
-                             fallback="").strip()
-    except (configparser.Error, UnicodeDecodeError):
+def desktops():
+    """The running desktop's names, e.g. ["BUDGIE", "GNOME"]."""
+    return [d for d in
+            os.environ.get("XDG_CURRENT_DESKTOP", "").upper().split(":") if d]
+
+
+def config_dirs():
+    """Where settings files are looked for: the user's own first."""
+    user = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home(), ".config")
+    system = os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg"
+    return [user] + [d for d in system.split(":") if d]
+
+
+def ini_value(relative_path, section, key):
+    """A value from the first settings file (in config_dirs) that has it."""
+    for folder in config_dirs():
+        parser = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            parser.read(os.path.join(folder, relative_path), encoding="utf-8")
+            value = parser.get(section, key, fallback="").strip()
+        except (configparser.Error, UnicodeDecodeError):
+            continue
+        if value:
+            return value
+    return None
+
+
+def gsettings_value(schema, key):
+    """A text setting from GNOME-style settings, if that schema exists."""
+    source = Gio.SettingsSchemaSource.get_default()
+    found = source and source.lookup(schema, True)
+    if not found or not found.has_key(key):
         return None
-    if not command:
+    return Gio.Settings.new(schema).get_string(key).strip() or None
+
+
+# Where each desktop stores the terminal chosen in its settings.
+TERMINAL_SETTINGS = {
+    "KDE": lambda: ini_value("kdeglobals", "General", "TerminalApplication"),
+    "X-CINNAMON": lambda: gsettings_value(
+        "org.cinnamon.desktop.default-applications.terminal", "exec"),
+    "MATE": lambda: gsettings_value("org.mate.applications-terminal", "exec"),
+    "BUDGIE": lambda: gsettings_value(
+        "org.gnome.desktop.default-applications.terminal", "exec"),
+    "LXQT": lambda: ini_value("lxqt/session.conf", "Environment", "TERM"),
+}
+
+
+def as_command(text):
+    """Split a command line into a list, if its program is installed."""
+    if not text:
         return None
     try:
-        argv = GLib.shell_parse_argv(command)[1]
+        argv = GLib.shell_parse_argv(text)[1]
     except GLib.Error:
         return None
-    return argv if shutil.which(argv[0]) else None
+    return argv if argv and shutil.which(argv[0]) else None
 
 
 def terminal_command():
-    """The command that opens a new terminal window, or None."""
-    choice = kde_terminal()
-    if choice:
-        return choice
-    desktops = os.environ.get("XDG_CURRENT_DESKTOP", "").upper().split(":")
-    candidates = [t for d in desktops for t in DESKTOP_TERMINALS.get(d, [])]
-    # The standard ways first, then the desktop's own, then any.
-    for name in TERMINALS[:2] + candidates + TERMINALS[2:]:
+    """The command that opens a new terminal window, or None. In order:
+    the terminal chosen in the desktop's settings, $TERMINAL (often set
+    by window manager users), the standard ways, the desktop's own
+    terminal, then any terminal installed."""
+    running = desktops()
+    for desktop in running:
+        reader = TERMINAL_SETTINGS.get(desktop)
+        command = as_command(reader() if reader else None)
+        if command:
+            return command
+    command = as_command(os.environ.get("TERMINAL"))
+    if command:
+        return command
+    own = [t for d in running for t in DESKTOP_TERMINALS.get(d, [])]
+    for name in STANDARD_TERMINALS + own + ANY_TERMINALS:
         if shutil.which(name):
             return [name]
     return None
@@ -104,28 +168,37 @@ def spawn(argv):
 
 def open_browser():
     """Open the default web browser on its start page."""
-    app = Gio.AppInfo.get_default_for_uri_scheme("https")
+    app = (Gio.AppInfo.get_default_for_uri_scheme("https") or
+           Gio.AppInfo.get_default_for_uri_scheme("http"))
     if app:
         app.launch([], None)
-    elif shutil.which("xdg-open"):
-        # No default browser recorded: let xdg-open pick one.
-        spawn(["xdg-open", "about:blank"])
-    else:
-        log.error("No default web browser found")
+        return
+    # No default browser recorded: $BROWSER, if set (a list, like PATH).
+    for name in os.environ.get("BROWSER", "").split(":"):
+        command = as_command(name)
+        if command:
+            spawn(command)
+            return
+    raise CantOpen("No default web browser is set. Choose one in your "
+                   "desktop's settings for default apps.")
 
 
 def open_files():
     """Open the home folder in the default file manager."""
-    Gio.AppInfo.launch_default_for_uri(
-        Gio.File.new_for_path(home()).get_uri(), None)
+    app = Gio.AppInfo.get_default_for_type("inode/directory", False)
+    if not app:
+        raise CantOpen("No default file manager is set. Install one, or "
+                       "choose one in your desktop's settings for default "
+                       "apps.")
+    app.launch([Gio.File.new_for_path(home())], None)
 
 
 def open_terminal():
     argv = terminal_command()
-    if argv:
-        spawn(argv)
-    else:
-        log.error("No terminal app found")
+    if not argv:
+        raise CantOpen("No terminal app was found. Install one, or set "
+                       "the TERMINAL environment variable to it.")
+    spawn(argv)
 
 
 OPENERS = {
@@ -133,12 +206,18 @@ OPENERS = {
     "terminal": open_terminal,
     "files": open_files,
 }
+NAMES = {
+    "browser": "a web browser",
+    "terminal": "a terminal",
+    "files": "the file manager",
+}
 
 
 class Helper:
 
-    def __init__(self, system_bus):
+    def __init__(self, system_bus, session_bus=None):
         self.system_bus = system_bus
+        self.session_bus = session_bus
         system_bus.add_signal_receiver(
             self.on_launch, signal_name="Launch",
             dbus_interface=DAEMON_INTERFACE, bus_name=DAEMON_BUS_NAME,
@@ -168,8 +247,31 @@ class Helper:
         log.info("Opening %s", app)
         try:
             opener()
+        except CantOpen as e:
+            log.error("Couldn't open %s: %s", app, e)
+            self.notify(f"BallKey couldn't open {NAMES[app]}", str(e))
         except GLib.Error as e:
             log.error("Couldn't open %s: %s", app, e.message)
+            self.notify(f"BallKey couldn't open {NAMES[app]}", e.message)
+
+    def notify(self, title, text):
+        """Show a desktop notification. Without a notification service
+        (e.g. a bare window manager), the log has the message."""
+        if not self.session_bus:
+            return
+        try:
+            notifications = self.session_bus.get_object(
+                "org.freedesktop.Notifications", "/org/freedesktop/Notifications")
+            notifications.Notify(
+                "BallKey", dbus.UInt32(0), "ballkey", title, text,
+                dbus.Array([], signature="s"),
+                dbus.Dictionary({}, signature="sv"), -1,
+                dbus_interface="org.freedesktop.Notifications",
+                reply_handler=lambda *_: None,
+                error_handler=lambda e: log.debug(
+                    "No notification shown: %s", e))
+        except dbus.DBusException as e:
+            log.debug("No notification shown: %s", e)
 
 
 def main():
@@ -189,7 +291,7 @@ def main():
     except dbus.exceptions.NameExistsException:
         log.info("Already running")
         return 0
-    Helper(system_bus)
+    Helper(system_bus, session_bus)
     log.info("Ready")
     # Runs until the login session ends (losing the session D-Bus ends
     # this program).

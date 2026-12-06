@@ -75,6 +75,14 @@ check "Status() answers" grep -q 'running.*true' <<<"$status"
 check "ListDevices() answers" busctl call org.ballkey.Daemon \
     /org/ballkey/Daemon org.ballkey.Daemon ListDevices
 
+step "Helper starts in a desktop session"
+# Its own session bus, like a login has.
+session_bus=$(dbus-daemon --session --fork --print-address=1 | head -1)
+DBUS_SESSION_BUS_ADDRESS=$session_bus timeout 5 \
+    python3 /usr/lib/ballkey/ballkey-helper.py >/tmp/helper.log 2>&1
+check "helper starts and waits for buttons" grep -q "Ready" /tmp/helper.log
+grep -q "Ready" /tmp/helper.log || sed "s/^/    /" /tmp/helper.log
+
 step "Settings app opens (invisible window) and talks to the service"
 PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORM=offscreen timeout 30 python3 - "$name" <<'EOF'
 import importlib.util, sys

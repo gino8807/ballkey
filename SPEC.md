@@ -82,8 +82,12 @@ outside the desktop, so it can't open windows: on press it sends a
 D-Bus, and a small helper (`helper/ballkey-helper.py`), started at login
 from `/etc/xdg/autostart`, opens the app as the user: the default
 browser, the home folder in the default file manager, and the
-terminal chosen in KDE settings, else `xdg-terminal-exec`, else the
-desktop's own terminal. It only acts on signals from
+terminal chosen in the desktop's settings (KDE, Cinnamon, MATE, LXQt,
+Budgie), else `$TERMINAL`, else `xdg-terminal-exec` or
+`x-terminal-emulator`, else the desktop's own terminal (also COSMIC,
+Pantheon, Deepin, i3), else any installed. If nothing can be opened it
+shows a desktop notification saying what's missing. i3/Sway don't run
+autostart entries, so the README gives the line for their config. It only acts on signals from
 `org.ballkey.Daemon`, only opens those three apps, and only in the
 session that is on screen. The settings app starts the helper if it
 isn't running (e.g. right after installing).
