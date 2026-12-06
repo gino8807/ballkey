@@ -1,26 +1,26 @@
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA512
 
-Date: Sun, 06 Dec 2026 18:01:54 +0000
+Date: Sun, 06 Dec 2026 18:20:25 +0000
 Description: BallKey updates
 Label: BallKey
 Origin: BallKey
 MD5Sum:
- 7ac20a8771c9e80810573ec937bcf064             4407 Packages
- 2c6056d181e3ae89d8709834a6794c67             1346 Packages.gz
+ 69c9b44a930b1783f80b003aebfe0378             5290 Packages
+ accac653d4fdcd6ffb8d11e5f6fe74fb             1534 Packages.gz
 SHA1:
- e9b4b0acb23de0b426717c312c355eb12c926d30             4407 Packages
- 38bd2ba785570c4eb1b3775d1c58a455c365962e             1346 Packages.gz
+ e3a3d3f09fdbaa541ba9c43983f34b7e9ee9ada9             5290 Packages
+ e122707c2ae002ab4d9f9551411336f2763e2802             1534 Packages.gz
 SHA256:
- 94d0940d1eff99a51a958036044cc4e1da4449076c34f38407be9249bf0f0352             4407 Packages
- f0816303134462c85a258c93070cbbc0033306b2f34c642a2f4571ee68c5648a             1346 Packages.gz
+ 84f9d2ede2ee7ba9edd261a5d560f16a35cf8488304fd488ed32eec483959989             5290 Packages
+ b8a12a7647766692af1b3b185a375125b2b949d4877184070f7ed70ea064df5a             1534 Packages.gz
 SHA512:
- ca99e2c5b91b7b418be786277b3adccebb1b212c90e2e282604a0f13f9f13a749bdb610c9a0d3e6e490d5f6cbb5ee8ead0c07b4bbecef9d4ba3b3ae0c3d2623a             4407 Packages
- 511c90509bce1d35d95ef5647d0ceb1936801c1cc4b77bf03210acc90b463f9adb2f8f8593f06ea86a0dd503fc6bc219145ac72281e937bb1a41bf957e299608             1346 Packages.gz
+ 6842e64d0a351e79e07f14170a407af50b757c160a36a94caa5cd6d478b6e231f4f6fb0b37388a6474e9e59bab36b8b28e12ce7b811c034ef27029b14d491c6f             5290 Packages
+ b548ee0b0fb68ced8c05e1209679102c1504f6af80f9bf258caa23cd3dcca555467aaf6e3265bfca965c80fbb3270d2bbedf9e31d2b590d1ae53c9bbd7282b98             1534 Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQTLzj7jEldw9uQIj+/lEpVcl5K4sgUCaxWjEgAKCRDlEpVcl5K4
-sqCRAP9rJnqUAmV3BVaFF/yfCz7DfAaF0lVIlaWMxsaTPQqzsgD/Q5KdP38tpZSs
-1Wjt1eFMfuHIzVsliwWA0Pvs+9/ZjAs=
-=HSne
+iHUEARYKAB0WIQTLzj7jEldw9uQIj+/lEpVcl5K4sgUCaxWnaQAKCRDlEpVcl5K4
+smHmAQDl8YFpp0RMl0v1iiA875Rv3e3jRIj8a1rmazlWkq57YQD9FMs1ozEOUgMp
+42kcE4q7AbKL93GSIZAC/oAjEH4NywE=
+=7hhW
 -----END PGP SIGNATURE-----
